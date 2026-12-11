@@ -16,7 +16,6 @@ import {
   useGetTeamListsQuery,
   useUserActionMutation,
 } from "../redux/slices/api/userApiSlice";
-import { getInitials } from "../utils/index";
 import { useSearchParams } from "react-router-dom";
 
 const Users = () => {
@@ -33,9 +32,10 @@ const Users = () => {
   const [open, setOpen] = useState(false);
   const [openAction, setOpenAction] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
 
   const deleteClick = (id) => {
-    setSelected(id);
+    setSelectedId(id);
     setOpenDialog(true);
   };
 
@@ -51,17 +51,17 @@ const Users = () => {
 
   const deleteHandler = async () => {
     try {
-      const res = await deleteUser(selected);
+      const res = await deleteUser(selectedId).unwrap();
 
       refetch();
-      toast.success(res?.data?.message);
-      setSelected(null);
+      toast.success(res?.message || "User deleted successfully");
+      setSelectedId(null);
       setTimeout(() => {
         setOpenDialog(false);
       }, 500);
-    } catch (error) {
+    } catch (err) {
       console.log(err);
-      toast.error(err?.data?.message || err.error);
+      toast.error(err?.data?.message || err?.error || "Failed to delete user");
     }
   };
 
@@ -70,17 +70,17 @@ const Users = () => {
       const res = await userAction({
         isActive: !selected?.isActive,
         id: selected?._id,
-      });
+      }).unwrap();
 
       refetch();
-      toast.success(res?.data?.message);
+      toast.success(res?.message || "Status updated successfully");
       setSelected(null);
       setTimeout(() => {
         setOpenAction(false);
       }, 500);
-    } catch (error) {
+    } catch (err) {
       console.log(err);
-      toast.error(err?.data?.message || err.error);
+      toast.error(err?.data?.message || err?.error || "Failed to update status");
     }
   };
 
@@ -158,7 +158,10 @@ const Users = () => {
             label='Add New User'
             icon={<IoMdAdd className='text-lg' />}
             className='flex flex-row-reverse gap-1 items-center bg-blue-600 text-white rounded-md 2xl:py-2.5'
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              setSelected(null);
+              setOpen(true);
+            }}
           />
         </div>
         <div className='bg-white dark:bg-[#1f1f1f] px-2 md:px-4 py-4 shadow rounded'>
@@ -179,7 +182,7 @@ const Users = () => {
         open={open}
         setOpen={setOpen}
         userData={selected}
-        key={new Date().getTime().toString()}
+        key={selected?._id || "new-user"}
       />
 
       <ConfirmatioDialog
@@ -198,5 +201,3 @@ const Users = () => {
 };
 
 export default Users;
-
-
